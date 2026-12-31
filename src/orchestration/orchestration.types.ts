@@ -18,4 +18,5 @@ export interface PendingPlanRecord {
 /** Sum of amounts that is only produced when every known currency agrees. */
 export type CurrencyTotal =
   | { ok: true; total: number; currency?: string }
+  | { ok: false; missingAmount: true }
   | { ok: false; currencies: string[] };

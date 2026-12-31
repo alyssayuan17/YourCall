@@ -45,7 +45,7 @@ export interface PurchaseRequest {
     id?: string;
     name: string;
   };
-  amount: number;
+  amount: number | null;
   currency?: string;
   status: string;
   existingVendor?: boolean;

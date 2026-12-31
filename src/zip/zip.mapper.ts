@@ -6,6 +6,7 @@ import { ZipRequest } from "./zip.types";
 export function mapZipRequest(
   request: ZipRequest
 ): PurchaseRequest {
+  const amount = request.amount_usd?.trim() ? Number(request.amount_usd) : NaN;
   return {
     id: request.id,
 
@@ -14,9 +15,7 @@ export function mapZipRequest(
       name: request.vendor?.name ?? "Unknown vendor",
     },
 
-    amount: request.amount_usd
-      ? Number(request.amount_usd)
-      : 0,
+    amount: Number.isFinite(amount) ? amount : null,
 
     currency: request.price_detail?.currency ?? "USD",
 
