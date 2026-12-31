@@ -1,6 +1,6 @@
 import type { ActionPlan, AttentionItem, PurchaseRequest, UserIntent } from "../types";
 import { detectAggregateSpend } from "./anomaly";
-import { formatMoney, formatRequestAmount, knownCurrencies, normalizeName } from "./format";
+import { formatMoney, formatRequestAmount, hasAmount, knownCurrencies, normalizeName } from "./format";
 import type { RuleEvaluation } from "./orchestration.types";
 
 /** Exact trimmed, case-insensitive vendor-name match. No fuzzy matching. */
@@ -25,10 +25,11 @@ function fail(request: PurchaseRequest, type: AttentionItem["type"], reason: str
 export function evaluateRequest(request: PurchaseRequest, intent: UserIntent): RuleEvaluation {
   const vendor = request.vendor.name.trim();
 
+  if (!hasAmount(request)) {
+    return fail(request, "MISSING_DATA", `${vendor} has no valid amount, so I can't approve it in bulk.`);
+  }
+
   if (intent.maxAmount !== undefined) {
-    if (!Number.isFinite(request.amount)) {
-      return fail(request, "MISSING_DATA", `${vendor} has no valid amount, so I can't check it against your limit.`);
-    }
     if (request.amount >= intent.maxAmount) {
       const relation = request.amount > intent.maxAmount ? "above" : "not under";
       return fail(
@@ -134,7 +135,7 @@ export function buildBulkReviewPlan(pending: PurchaseRequest[], intent: UserInte
 
   for (const request of candidates) {
     const conflict = conflicts.get(request.id);
-    if (conflict) {
+    if (conflict && hasAmount(request)) {
       attentionItems.push(conflict);
       continue;
     }

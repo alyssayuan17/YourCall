@@ -22,6 +22,7 @@ import {
   capitalize,
   countWord,
   describeTotal,
+  hasAmount,
   formatMoney,
   formatRequestAmount,
   normalizeName,
@@ -342,7 +343,7 @@ function explainRequests(
   for (const item of detectAggregateSpend(pending)) {
     if (!item.requestIds.some((id) => ids.has(id))) continue;
     let reason = `It's flagged because ${lowerFirst(item.reason)}`;
-    if (item.type === "AGGREGATE_SPEND") {
+    if (item.type === "AGGREGATE_SPEND" && requests.every(hasAmount)) {
       const largest = requests.reduce((max, r) => (r.amount > max.amount ? r : max));
       reason += ` That's above the ${formatMoney(AGGREGATE_SPEND_THRESHOLD, largest.currency)} combined-spend threshold, even though the largest single request is ${formatRequestAmount(largest)}.`;
     }

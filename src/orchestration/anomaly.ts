@@ -33,6 +33,14 @@ export function detectAggregateSpend(pending: PurchaseRequest[]): AttentionItem[
     const requestIds = group.map((request) => request.id);
 
     const total = totalAmount(group);
+    if (!total.ok && "missingAmount" in total) {
+      items.push({
+        requestIds,
+        type: "MISSING_DATA",
+        reason: `${vendorName} has a missing price, so I can't check combined spend.`,
+      });
+      continue;
+    }
     if (!total.ok) {
       items.push({
         requestIds,

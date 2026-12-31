@@ -15,7 +15,12 @@ export function formatMoney(amount: number, currency?: string): string {
   return `${digits} ${currency.trim().toUpperCase()}`;
 }
 
+export function hasAmount(request: PurchaseRequest): request is PurchaseRequest & { amount: number } {
+  return Number.isFinite(request.amount);
+}
+
 export function formatRequestAmount(request: PurchaseRequest): string {
+  if (!hasAmount(request)) return "amount unknown";
   return formatMoney(request.amount, request.currency);
 }
 
@@ -44,10 +49,11 @@ export function knownCurrencies(requests: PurchaseRequest[]): string[] {
 }
 
 /**
- * Sums amounts only when all known currencies agree. Never converts or mixes
+ * Sums only complete amounts when all known currencies agree. Never converts or mixes
  * currencies: conflicting currencies return { ok: false } instead of a total.
  */
 export function totalAmount(requests: PurchaseRequest[]): CurrencyTotal {
+  if (!requests.every(hasAmount)) return { ok: false, missingAmount: true };
   const currencies = knownCurrencies(requests);
   if (currencies.length > 1) return { ok: false, currencies };
   const total = requests.reduce((sum, request) => sum + request.amount, 0);
@@ -59,10 +65,13 @@ export function describeTotal(requests: PurchaseRequest[]): string {
   const result = totalAmount(requests);
   if (result.ok) return formatMoney(result.total, result.currency);
 
+  if ("missingAmount" in result) return "an unknown amount";
+
   const parts = result.currencies.map((currency) => {
     const inCurrency = requests.filter((r) => r.currency?.trim().toUpperCase() === currency);
-    const sum = inCurrency.reduce((acc, r) => acc + r.amount, 0);
-    return `${sum.toLocaleString("en-US", { maximumFractionDigits: 2 })} ${currency}`;
+    const subtotal = totalAmount(inCurrency);
+    if (!subtotal.ok) return "unknown";
+    return `${subtotal.total.toLocaleString("en-US", { maximumFractionDigits: 2 })} ${currency}`;
   });
   const unlabelled = requests.filter((r) => !r.currency || r.currency.trim() === "");
   if (unlabelled.length > 0) {
